@@ -1,0 +1,1152 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QuimLab — Laboratório de Reações</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Outfit:wght@400;600;700;800;900&display=swap');
+
+:root{
+  /* Paleta quente: verde-musgo + laranja + amarelo, alto contraste entre eles */
+  --bg:        #16241a;
+  --bg2:       #1c2f20;
+  --wall:      #1f6e6a;
+  --wall2:     #16524f;
+  --board:     #1f7a4d;
+  --board-frame: #b9742f;
+  --surface:   #21341f;
+  --surface2:  #2a4226;
+  --bench:     #8a5a32;
+  --bench-top: #a8723f;
+  --border:    rgba(255,200,90,.18);
+  --border2:   rgba(255,200,90,.34);
+  --accent:    #ffb020;   /* laranja-âmbar */
+  --accent2:   #ff5a3c;   /* vermelho-laranja (alerta) */
+  --green:     #6fd14a;   /* verde vivo */
+  --yellow:    #ffe14d;   /* amarelo */
+  --text:      #fbf6e8;
+  --muted:     #aac9a0;
+  --r:14px;
+  /* categorias — paleta acessível para daltonismo (sem confusão vermelho/verde/laranja)
+     usa azul, laranja, roxo, rosa, cinza-claro, ciano — distinguíveis por protanopia/deuteranopia */
+  --cat-acid:  #f77f00;   /* laranja vivo — distinto do verde */
+  --cat-base:  #0096c7;   /* azul ciano forte */
+  --cat-metal: #e0e0e0;   /* cinza claro neutro */
+  --cat-gas:   #d4e157;   /* amarelo-lima — distinguível por deuteranopia */
+  --cat-org:   #f06292;   /* rosa/magenta — fácil de distinguir */
+  --cat-oxide: #9c6fe4;   /* roxo médio */
+  font-size:19px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{
+  background:var(--bg);
+  font-family:'Nunito',sans-serif;
+  color:var(--text);
+  display:flex;flex-direction:column;
+  user-select:none;
+  font-size:1rem;
+}
+
+/* ── HEADER ── */
+header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:12px 22px;
+  background:rgba(0,0,0,.45);
+  border-bottom:2px solid var(--border2);
+  flex-shrink:0;z-index:20;
+}
+.logo{display:flex;align-items:center;gap:12px}
+.logo-icon{
+  width:42px;height:42px;border-radius:11px;
+  background:linear-gradient(135deg,var(--accent),#d9870a);
+  display:flex;align-items:center;justify-content:center;font-size:22px;
+  box-shadow:0 3px 10px rgba(255,176,32,.35);
+}
+.logo h1{font-size:26px;font-weight:900;letter-spacing:-.5px}
+.logo span{color:var(--accent)}
+.hud{display:flex;gap:22px}
+.hud-item .lbl{font-size:12px;color:var(--muted);font-weight:800;letter-spacing:1.2px;text-transform:uppercase}
+.hud-item .val{font-size:26px;font-weight:900;color:var(--yellow);font-family:'Outfit',sans-serif}
+.a11y-btn{
+  padding:8px 16px;background:transparent;border:2px solid var(--border2);
+  border-radius:22px;color:var(--muted);font-family:'Nunito',sans-serif;
+  font-size:14px;font-weight:800;cursor:pointer;transition:all .15s;
+}
+.a11y-btn:hover,.a11y-btn.on{border-color:var(--accent);color:var(--accent);background:rgba(255,176,32,.1)}
+
+/* ── LAYOUT ── */
+.game{display:grid;grid-template-columns:250px 1fr 290px;flex:1;overflow:hidden}
+
+/* ── LEFT: REAGENTES POR CATEGORIA ── */
+.left{
+  background:rgba(0,0,0,.32);border-right:2px solid var(--border);
+  display:flex;flex-direction:column;overflow:hidden;
+}
+.panel-head{
+  font-size:15px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;
+  color:var(--muted);padding:14px 14px 10px;border-bottom:1px solid var(--border);flex-shrink:0;
+}
+.cat-scroll{overflow-y:auto;flex:1;padding:10px}
+.cat-scroll::-webkit-scrollbar{width:5px}
+.cat-scroll::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px}
+
+.cat-group{margin-bottom:14px}
+.cat-title{
+  display:flex;align-items:center;gap:7px;
+  font-size:13px;font-weight:900;letter-spacing:1px;text-transform:uppercase;
+  padding:5px 8px;margin-bottom:6px;border-radius:7px;
+}
+.cat-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+
+.rbtn-row{display:flex;align-items:stretch;gap:5px;margin-bottom:5px}
+.rbtn{
+  display:flex;align-items:center;gap:9px;flex:1;min-width:0;
+  padding:10px 10px;background:rgba(255,255,255,.04);
+  border:2px solid var(--border);border-radius:10px;cursor:pointer;
+  transition:all .13s;color:var(--text);font-family:'Nunito',sans-serif;
+  font-size:15px;font-weight:800;text-align:left;
+}
+.rbtn:hover{background:rgba(255,255,255,.09);border-color:var(--accent);transform:translateX(2px)}
+.rbtn:active{transform:scale(.97)}
+.rbtn .ric{
+  width:32px;height:32px;border-radius:8px;display:flex;align-items:center;
+  justify-content:center;font-size:17px;flex-shrink:0;
+}
+.rbtn .rn{flex:1;font-size:14px;line-height:1.2;min-width:0}
+.rbtn .rf{
+  font-family:'Outfit',sans-serif;font-size:13px;font-weight:700;color:var(--muted);
+  background:rgba(255,255,255,.09);padding:3px 8px;border-radius:4px;white-space:nowrap;
+  letter-spacing:.3px;
+}
+.info-btn{
+  width:30px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  background:rgba(255,176,32,.1);border:2px solid var(--border);
+  border-radius:10px;color:var(--accent);font-weight:900;font-size:14px;
+  cursor:pointer;transition:all .13s;
+}
+.info-btn:hover{background:rgba(255,176,32,.22);border-color:var(--accent);transform:scale(1.08)}
+
+/* ── CENTER ── */
+.center{display:flex;flex-direction:column;align-items:center;position:relative;overflow:hidden}
+#lab-bg{position:absolute;inset:0;width:100%;height:100%;z-index:0}
+
+.bench-wrap{
+  position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;
+  margin-top:auto;padding-bottom:14px;width:100%;
+}
+.bench-surface{
+  width:92%;height:20px;background:linear-gradient(to bottom,var(--bench-top),var(--bench));
+  border-radius:5px 5px 0 0;box-shadow:0 8px 20px rgba(0,0,0,.5);position:relative;
+}
+.bench-surface::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:5px;
+  background:linear-gradient(to right,transparent,rgba(255,255,255,.18),transparent);
+  border-radius:5px 5px 0 0;
+}
+
+.beaker-stage{display:flex;flex-direction:column;align-items:center;gap:12px;margin-bottom:6px}
+#beaker-svg{filter:drop-shadow(0 14px 30px rgba(255,176,32,.22));transition:filter .3s,transform .2s}
+#beaker-svg:hover{filter:drop-shadow(0 14px 38px rgba(255,176,32,.36))}
+
+.pills-row{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:380px;min-height:38px}
+.pill{
+  display:flex;align-items:center;gap:5px;padding:5px 12px;border-radius:22px;
+  font-size:13.5px;font-weight:900;animation:popIn .18s ease;
+}
+@keyframes popIn{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+
+.actions{display:flex;gap:10px;margin-top:6px}
+.btn-mix{
+  padding:13px 32px;background:linear-gradient(135deg,var(--accent),#d9870a);
+  color:#1a1200;border:none;border-radius:var(--r);font-family:'Nunito',sans-serif;
+  font-size:16px;font-weight:900;cursor:pointer;transition:all .15s;letter-spacing:.3px;
+}
+.btn-mix:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(255,176,32,.4)}
+.btn-mix:active{transform:scale(.97)}
+.btn-mix:disabled{opacity:.35;cursor:not-allowed;transform:none;box-shadow:none}
+.btn-clear{
+  padding:13px 20px;background:transparent;border:2px solid var(--border2);
+  border-radius:var(--r);color:var(--muted);font-family:'Nunito',sans-serif;
+  font-size:16px;font-weight:800;cursor:pointer;transition:all .15s;
+}
+.btn-clear:hover{border-color:var(--accent2);color:var(--accent2)}
+
+.center-hint{position:relative;z-index:2;font-size:13.5px;color:var(--muted);padding:8px 0 0;margin-top:auto;flex-shrink:0;font-weight:600}
+
+/* ── RIGHT: HISTÓRICO ── */
+.right{background:rgba(0,0,0,.32);border-left:2px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+.right-scroll{overflow-y:auto;flex:1;padding:14px;display:flex;flex-direction:column;gap:12px}
+.right-scroll::-webkit-scrollbar{width:5px}
+.right-scroll::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px}
+
+.hint-card{
+  padding:12px 14px;background:rgba(255,225,77,.08);border:2px solid rgba(255,225,77,.25);
+  border-radius:var(--r);font-size:15px;color:var(--yellow);line-height:1.55;font-weight:600;
+}
+.hint-card strong{display:block;font-size:12px;letter-spacing:1px;text-transform:uppercase;margin-bottom:4px;font-weight:900}
+
+.hist-lbl{font-size:13px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.hist-item{
+  display:flex;align-items:center;gap:8px;padding:8px 10px;background:rgba(255,255,255,.04);
+  border:2px solid var(--border);border-radius:9px;font-size:13px;margin-bottom:6px;animation:slideIn .22s ease;
+}
+@keyframes slideIn{from{transform:translateX(16px);opacity:0}to{transform:translateX(0);opacity:1}}
+.hist-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.hist-eq{font-family:'Outfit',sans-serif;font-size:13px;font-weight:600;color:var(--muted)}
+.hist-name{font-weight:800;color:var(--text);flex:1;font-size:14px}
+
+.legend-card{padding:12px 14px;border-radius:var(--r);border:2px solid var(--border);background:rgba(255,255,255,.03)}
+.legend-title{font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.legend-row{display:flex;align-items:center;gap:8px;font-size:14px;margin-bottom:7px;font-weight:700}
+.legend-row .dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+
+/* ── POPUP DE RESULTADO ── */
+.popup-overlay{
+  position:fixed;inset:0;background:rgba(10,15,8,.72);backdrop-filter:blur(3px);
+  display:flex;align-items:center;justify-content:center;z-index:1000;
+  opacity:0;pointer-events:none;transition:opacity .25s;
+}
+.popup-overlay.show{opacity:1;pointer-events:auto}
+.popup-card{
+  width:min(560px,90vw);max-height:84vh;overflow-y:auto;
+  background:linear-gradient(160deg,var(--surface2),var(--surface));
+  border:3px solid var(--accent);border-radius:20px;
+  padding:30px 32px;box-shadow:0 24px 70px rgba(0,0,0,.6);
+  transform:scale(.85) translateY(20px);transition:transform .28s cubic-bezier(.34,1.56,.64,1);
+}
+.popup-overlay.show .popup-card{transform:scale(1) translateY(0)}
+.popup-card.fail{border-color:var(--accent2)}
+.popup-card::-webkit-scrollbar{width:5px}
+.popup-card::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px}
+
+.popup-emoji{font-size:58px;text-align:center;margin-bottom:10px}
+.popup-title{font-size:24px;font-weight:900;text-align:center;margin-bottom:6px;line-height:1.25}
+.popup-badges{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:16px}
+.badge{
+  display:inline-block;padding:5px 14px;border-radius:22px;
+  font-size:13px;font-weight:900;
+}
+.b-syn{background:rgba(111,209,74,.18);color:var(--green)}
+.b-dec{background:rgba(255,90,60,.18);color:var(--accent2)}
+.b-com{background:rgba(255,176,32,.18);color:var(--accent)}
+.b-neu{background:rgba(79,209,197,.18);color:var(--cat-base)}
+.b-dpl{background:rgba(199,146,234,.18);color:var(--cat-oxide)}
+.b-pts-ok{background:rgba(255,225,77,.18);color:var(--yellow)}
+.b-pts-bad{background:rgba(255,90,60,.18);color:var(--accent2)}
+
+.popup-eq{
+  background:rgba(0,0,0,.32);border:2px solid var(--border);border-radius:12px;
+  padding:16px;margin-bottom:16px;text-align:center;
+}
+.popup-eq .eql{font-size:11.5px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.popup-eq .eqb{font-family:'Outfit',sans-serif;font-size:19px;font-weight:700;color:var(--yellow);line-height:1.6;word-break:break-word}
+.popup-eq .eqb .arr{color:var(--accent)}
+.popup-eq .eqb .cf{color:var(--accent2)}
+
+.popup-desc{font-size:15.5px;line-height:1.65;color:var(--text);margin-bottom:22px;font-weight:500}
+.popup-close{
+  display:block;width:100%;padding:14px;background:linear-gradient(135deg,var(--accent),#d9870a);
+  color:#1a1200;border:none;border-radius:12px;font-family:'Nunito',sans-serif;
+  font-size:16px;font-weight:900;cursor:pointer;transition:all .15s;
+}
+.popup-close:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(255,176,32,.4)}
+
+/* ── INFO POPUP (propriedades do elemento) ── */
+.info-popup-card{width:min(420px,88vw);max-height:80vh}
+.prop-table{width:100%;border-collapse:collapse;margin-top:14px}
+.prop-table tr{border-bottom:1px solid var(--border)}
+.prop-table tr:last-child{border-bottom:none}
+.prop-table td{padding:10px 6px;font-size:15.5px}
+.prop-table td:first-child{color:var(--muted);font-weight:800;width:42%}
+.prop-table td:last-child{color:var(--text);font-weight:700;font-family:'Outfit',sans-serif;font-size:15px}
+
+/* ── FX ── */
+.fx-overlay{position:fixed;inset:0;pointer-events:none;z-index:999}
+.particle{position:absolute;border-radius:50%;animation:burst .85s ease-out forwards}
+@keyframes burst{from{transform:translate(0,0) scale(1);opacity:1}to{transform:var(--tx) scale(0);opacity:0}}
+.smoke{position:absolute;border-radius:50%;animation:smokeUp 1.2s ease-out forwards;pointer-events:none}
+@keyframes smokeUp{from{transform:translate(0,0) scale(.5);opacity:.5}to{transform:translate(var(--sx),var(--sy)) scale(2.5);opacity:0}}
+
+/* ── ALTO CONTRASTE ── */
+body.hc{
+  --bg:#000;--bg2:#0a0a0a;--wall:#111;--wall2:#0a0a0a;--board:#001a00;--board-frame:#fff;
+  --surface:#111;--surface2:#1a1a1a;--bench:#1a1a1a;--bench-top:#222;
+  --border:rgba(255,255,255,.3);--border2:rgba(255,255,255,.5);
+  --text:#fff;--muted:#ddd;--accent:#ffcc00;--accent2:#ff4444;--green:#33ff33;--yellow:#ffee00;
+  filter:contrast(1.18);
+}
+
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+@keyframes rise{0%{transform:translateY(0);opacity:.7}100%{transform:translateY(-65px);opacity:0}}
+*:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">🧪</div>
+    <h1>Quim<span>Lab</span></h1>
+  </div>
+  <div class="hud">
+    <div class="hud-item"><div class="lbl">Pontos</div><div class="val" id="hud-score">0</div></div>
+    <div class="hud-item"><div class="lbl">Reações</div><div class="val" id="hud-total">0</div></div>
+    <div class="hud-item"><div class="lbl">Acertos</div><div class="val" id="hud-ok">0</div></div>
+  </div>
+  <button class="a11y-btn" id="a11yBtn" onclick="toggleHC()">☀ Alto Contraste</button>
+</header>
+
+<div class="game">
+
+  <!-- LEFT: REAGENTES POR CATEGORIA -->
+  <div class="left" role="region" aria-label="Reagentes disponíveis por categoria">
+    <div class="panel-head">⚗ Reagentes</div>
+    <div class="cat-scroll" id="cat-scroll"></div>
+  </div>
+
+  <!-- CENTER -->
+  <div class="center">
+    <svg id="lab-bg" viewBox="0 0 700 500" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <linearGradient id="wallG" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#1f7a76"/>
+          <stop offset="100%" stop-color="#155f5b"/>
+        </linearGradient>
+        <linearGradient id="floorG" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#2a1f14"/>
+          <stop offset="100%" stop-color="#1a130c"/>
+        </linearGradient>
+        <linearGradient id="boardG" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#1f8a52"/>
+          <stop offset="100%" stop-color="#176a40"/>
+        </linearGradient>
+        <radialGradient id="lampGlow" cx="50%" cy="0%" r="70%">
+          <stop offset="0%" stop-color="#fff6d8" stop-opacity=".18"/>
+          <stop offset="100%" stop-color="#fff6d8" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+
+      <!-- parede azul/verde-piscina -->
+      <rect width="700" height="380" fill="url(#wallG)"/>
+      <!-- tijolinho sutil no topo -->
+      <g opacity=".06" stroke="#fff" stroke-width=".7" fill="none">
+        <line x1="0" y1="14" x2="700" y2="14"/><line x1="0" y1="28" x2="700" y2="28"/>
+        <line x1="0" y1="42" x2="700" y2="42"/>
+        <line x1="20" y1="0" x2="20" y2="14"/><line x1="60" y1="0" x2="60" y2="14"/>
+        <line x1="100" y1="0" x2="100" y2="14"/><line x1="140" y1="0" x2="140" y2="14"/>
+        <line x1="180" y1="0" x2="180" y2="14"/><line x1="220" y1="0" x2="220" y2="14"/>
+        <line x1="260" y1="0" x2="260" y2="14"/><line x1="300" y1="0" x2="300" y2="14"/>
+        <line x1="340" y1="0" x2="340" y2="14"/><line x1="380" y1="0" x2="380" y2="14"/>
+        <line x1="420" y1="0" x2="420" y2="14"/><line x1="460" y1="0" x2="460" y2="14"/>
+        <line x1="500" y1="0" x2="500" y2="14"/><line x1="540" y1="0" x2="540" y2="14"/>
+        <line x1="580" y1="0" x2="580" y2="14"/><line x1="620" y1="0" x2="620" y2="14"/>
+        <line x1="660" y1="0" x2="660" y2="14"/>
+      </g>
+
+      <!-- luminárias pendentes -->
+      <g>
+        <line x1="120" y1="0" x2="120" y2="22" stroke="#0a1a18" stroke-width="2"/>
+        <ellipse cx="120" cy="28" rx="16" ry="8" fill="#1a1a1a"/>
+        <ellipse cx="120" cy="24" rx="13" ry="5" fill="#2a2a2a"/>
+        <ellipse cx="120" cy="55" rx="55" ry="18" fill="url(#lampGlow)"/>
+
+        <line x1="280" y1="0" x2="280" y2="18" stroke="#0a1a18" stroke-width="2"/>
+        <ellipse cx="280" cy="24" rx="16" ry="8" fill="#1a1a1a"/>
+        <ellipse cx="280" cy="20" rx="13" ry="5" fill="#2a2a2a"/>
+        <ellipse cx="280" cy="50" rx="55" ry="18" fill="url(#lampGlow)"/>
+
+        <line x1="440" y1="0" x2="440" y2="18" stroke="#0a1a18" stroke-width="2"/>
+        <ellipse cx="440" cy="24" rx="16" ry="8" fill="#1a1a1a"/>
+        <ellipse cx="440" cy="20" rx="13" ry="5" fill="#2a2a2a"/>
+        <ellipse cx="440" cy="50" rx="55" ry="18" fill="url(#lampGlow)"/>
+
+        <line x1="590" y1="0" x2="590" y2="22" stroke="#0a1a18" stroke-width="2"/>
+        <ellipse cx="590" cy="28" rx="16" ry="8" fill="#1a1a1a"/>
+        <ellipse cx="590" cy="24" rx="13" ry="5" fill="#2a2a2a"/>
+        <ellipse cx="590" cy="55" rx="55" ry="18" fill="url(#lampGlow)"/>
+      </g>
+
+      <!-- QUADRO VERDE (lousa) com moldura de madeira -->
+      <g transform="translate(150,55)">
+        <rect x="-12" y="-12" width="424" height="244" rx="6" fill="var(--board-frame)" opacity=".9"/>
+        <rect x="0" y="0" width="400" height="220" rx="3" fill="url(#boardG)"/>
+        <!-- fórmulas e estruturas bond-line em giz -->
+        <g stroke="rgba(255,255,255,.6)" stroke-width="1.4" fill="none" stroke-linejoin="round" stroke-linecap="round" font-family="monospace">
+          <!-- cadeia ramificada (ex: isopentano) -->
+          <polyline points="22,52 38,40 54,52 70,40 86,52"/>
+          <line x1="54" y1="52" x2="54" y2="34"/>
+          <text x="14" y="100" fill="rgba(255,255,255,.65)" font-size="15" font-weight="bold">H₂SO₄</text>
+
+          <!-- anel benzênico (hexágono com duplas alternadas) -->
+          <g transform="translate(195,55)">
+            <polygon points="0,-18 16,-9 16,9 0,18 -16,9 -16,-9"/>
+            <line x1="0" y1="-14" x2="0" y2="-3" stroke-width="1.1" transform="translate(0,2)"/>
+            <line x1="-12.5" y1="-6" x2="-5.5" y2="-2" stroke-width="1.1"/>
+            <line x1="-12.5" y1="6" x2="-5.5" y2="2" stroke-width="1.1"/>
+          </g>
+          <text x="225" y="42" fill="rgba(255,255,255,.55)" font-size="13">benzeno</text>
+
+          <!-- cadeia linear longa (ex: hexano) -->
+          <polyline points="270,75 286,62 302,75 318,62 334,75 350,62 366,75"/>
+          <text x="270" y="95" fill="rgba(255,255,255,.5)" font-size="11">hexano</text>
+
+          <text x="60" y="150" fill="rgba(255,255,255,.6)" font-size="14">CO₂ + H₂O → H₂CO₃</text>
+          <text x="60" y="180" fill="rgba(255,255,255,.45)" font-size="12">2H₂ + O₂ → 2H₂O</text>
+
+          <!-- cadeia ramificada com grupo lateral duplo -->
+          <g transform="translate(290,150)">
+            <polyline points="0,20 16,8 32,20 48,8"/>
+            <line x1="16" y1="8" x2="16" y2="-10"/>
+            <line x1="19" y1="7" x2="19" y2="-9"/>
+          </g>
+        </g>
+      </g>
+
+      <!-- bancada de apoio (tampo) onde os utensílios decorativos se apoiam -->
+      <rect x="10" y="296" width="680" height="14" rx="2" fill="#9aa4ac"/>
+      <rect x="10" y="296" width="680" height="4" fill="rgba(255,255,255,.35)"/>
+      <rect x="10" y="308" width="680" height="24" fill="#7a848c"/>
+
+      <!-- bancada com vidrarias, todas apoiadas na linha y=296 (tampo) -->
+      <g transform="translate(170,206)">
+        <!-- suporte universal com garra e balão (base encosta em y=90 -> 206+90=296) -->
+        <line x1="120" y1="0" x2="120" y2="90" stroke="#2a2a2a" stroke-width="3"/>
+        <rect x="96" y="86" width="48" height="7" rx="2" fill="#2a2a2a"/>
+        <rect x="108" y="22" width="34" height="4" rx="2" fill="#3a3a3a"/>
+        <path d="M120,30 Q108,40 112,52 Q116,64 130,64 Q144,64 146,50 Q148,38 136,30 Z" fill="rgba(120,90,220,.5)" stroke="#8a6af0" stroke-width="1.6"/>
+        <rect x="116" y="14" width="8" height="10" rx="2" fill="#3a3a3a"/>
+
+        <!-- erlenmeyer vermelho (base encosta em y=90) -->
+        <g transform="translate(20,22)">
+          <path d="M14,68 L4,18 L24,18 Z" fill="rgba(230,60,60,.6)" stroke="#ff6b5a" stroke-width="1.8"/>
+          <rect x="9" y="6" width="10" height="14" rx="2" fill="rgba(230,60,60,.35)" stroke="#ff6b5a" stroke-width="1.6"/>
+          <ellipse cx="11" cy="50" rx="3" ry="9" fill="rgba(255,255,255,.2)"/>
+        </g>
+
+        <!-- erlenmeyer verde (base encosta em y=90) -->
+        <g transform="translate(190,30)">
+          <path d="M14,60 L4,16 L24,16 Z" fill="rgba(90,210,100,.55)" stroke="#6fd14a" stroke-width="1.8"/>
+          <rect x="9" y="5" width="10" height="13" rx="2" fill="rgba(90,210,100,.32)" stroke="#6fd14a" stroke-width="1.6"/>
+          <ellipse cx="11" cy="44" rx="3" ry="8" fill="rgba(255,255,255,.18)"/>
+        </g>
+
+        <!-- tubo de ensaio na garra + serpentina (base encosta em y=90) -->
+        <g transform="translate(150,44)">
+          <rect x="0" y="0" width="9" height="46" rx="4" fill="rgba(255,255,255,.08)" stroke="#aebfd0" stroke-width="1.4"/>
+          <ellipse cx="4.5" cy="44" rx="4.5" ry="2.5" fill="rgba(255,255,255,.12)"/>
+          <path d="M9,4 L40,4 L40,12 L46,12 L46,20 L40,20 L40,28 L46,28" fill="none" stroke="#aebfd0" stroke-width="2.2"/>
+        </g>
+
+        <!-- béquer amarelo pequeno decorativo (base encosta em y=90) -->
+        <g transform="translate(250,56)">
+          <path d="M3,34 L1,8 L19,8 L17,34 Z" fill="rgba(250,220,50,.45)" stroke="#ffe14d" stroke-width="1.6"/>
+          <rect x="0" y="6" width="20" height="3.5" rx="1" fill="#caa820"/>
+        </g>
+
+        <!-- proveta (base encosta em y=90) -->
+        <g transform="translate(285,28)">
+          <rect x="4" y="6" width="8" height="56" rx="3" fill="rgba(255,176,32,.4)" stroke="#ffb020" stroke-width="1.6"/>
+          <ellipse cx="8" cy="61" rx="4" ry="2" fill="#a86a10"/>
+        </g>
+      </g>
+
+      <!-- microscópio à esquerda, apoiado no tampo -->
+      <g transform="translate(40,242)" opacity=".85">
+        <rect x="10" y="0" width="16" height="55" rx="3" fill="#1a2a3a" stroke="#4a7a8a" stroke-width="1"/>
+        <ellipse cx="18" cy="56" rx="22" ry="5" fill="#10202c"/>
+        <circle cx="18" cy="8" r="7" fill="#0a1828" stroke="#5a9aba" stroke-width="1"/>
+        <rect x="26" y="18" width="24" height="4" rx="2" fill="#1a2a3a" stroke="#4a7a8a" stroke-width=".8"/>
+      </g>
+
+      <!-- gabinetes brancos embaixo -->
+      <rect x="0" y="380" width="700" height="120" fill="url(#floorG)"/>
+      <rect x="10" y="332" width="680" height="56" rx="3" fill="#e8eaec"/>
+      <line x1="10" y1="332" x2="690" y2="332" stroke="#2a3a4a" stroke-width="2"/>
+      <g stroke="#b8c0c8" stroke-width="1.4">
+        <line x1="150" y1="332" x2="150" y2="388"/><line x1="290" y1="332" x2="290" y2="388"/>
+        <line x1="430" y1="332" x2="430" y2="388"/><line x1="570" y1="332" x2="570" y2="388"/>
+      </g>
+      <g fill="#c5cdd5">
+        <rect x="60" y="352" width="34" height="5" rx="2"/><rect x="200" y="352" width="34" height="5" rx="2"/>
+        <rect x="340" y="352" width="34" height="5" rx="2"/><rect x="480" y="352" width="34" height="5" rx="2"/>
+        <rect x="620" y="352" width="34" height="5" rx="2"/>
+      </g>
+
+      <!-- piso de madeira -->
+      <g opacity=".18" stroke="#5a3a1a" stroke-width="1">
+        <line x1="0" y1="410" x2="700" y2="410"/><line x1="0" y1="440" x2="700" y2="440"/><line x1="0" y1="470" x2="700" y2="470"/>
+        <line x1="80" y1="388" x2="80" y2="500"/><line x1="180" y1="388" x2="180" y2="500"/>
+        <line x1="280" y1="388" x2="280" y2="500"/><line x1="380" y1="388" x2="380" y2="500"/>
+        <line x1="480" y1="388" x2="480" y2="500"/><line x1="580" y1="388" x2="580" y2="500"/>
+      </g>
+    </svg>
+
+    <!-- Béquer central -->
+    <div class="bench-wrap">
+      <div class="beaker-stage">
+        <svg id="beaker-svg" width="210" height="252" viewBox="0 0 170 210" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <clipPath id="bc"><path d="M32,22 L138,22 L155,188 Q155,198 144,198 L26,198 Q15,198 15,188 Z"/></clipPath>
+            <linearGradient id="liqG" x1="0" y1="0" x2="1" y2="0">
+              <stop id="lq1" offset="0%" stop-color="#ffb020" stop-opacity=".88"/>
+              <stop id="lq2" offset="100%" stop-color="#d9870a" stop-opacity=".97"/>
+            </linearGradient>
+            <linearGradient id="glassFill" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%"  stop-color="#fff" stop-opacity=".22"/>
+              <stop offset="45%" stop-color="#fff" stop-opacity=".06"/>
+              <stop offset="100%" stop-color="#fff" stop-opacity=".12"/>
+            </linearGradient>
+            <linearGradient id="glassEdge" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%"  stop-color="#ffffff" stop-opacity="1"/>
+              <stop offset="10%" stop-color="#ffffff" stop-opacity=".55"/>
+              <stop offset="50%" stop-color="#fffbe8" stop-opacity=".75"/>
+              <stop offset="90%" stop-color="#ffffff" stop-opacity=".55"/>
+              <stop offset="100%" stop-color="#ffffff" stop-opacity="1"/>
+            </linearGradient>
+            <radialGradient id="standGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#ffe4b3" stop-opacity=".5"/>
+              <stop offset="55%" stop-color="#ffe4b3" stop-opacity=".15"/>
+              <stop offset="100%" stop-color="#000" stop-opacity="0"/>
+            </radialGradient>
+            <filter id="beakerGlow" x="-15%" y="-15%" width="130%" height="130%">
+              <feGaussianBlur stdDeviation="3" result="blur"/>
+              <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+            </filter>
+          </defs>
+
+          <!-- halo de luz atrás do béquer para destacá-lo do fundo -->
+          <ellipse cx="85" cy="110" rx="80" ry="96" fill="rgba(255,228,160,.07)"/>
+          <ellipse cx="85" cy="201" rx="90" ry="16" fill="url(#standGlow)"/>
+
+          <!-- sombra do vidro (profundidade) -->
+          <path d="M33,23 L139,23 L156,189 Q156,199 145,199 L25,199 Q14,199 14,189 Z"
+                fill="rgba(0,0,0,.45)" transform="translate(3,4)"/>
+
+          <!-- corpo de vidro com preenchimento mais visível -->
+          <path d="M32,22 L138,22 L155,188 Q155,198 144,198 L26,198 Q15,198 15,188 Z"
+                fill="rgba(200,230,255,.11)"/>
+          <g clip-path="url(#bc)">
+            <rect id="liq-rect" x="12" y="200" width="148" height="0" fill="url(#liqG)"/>
+            <path id="liq-wave" d="" fill="rgba(255,255,255,.22)"/>
+            <circle class="bbl" cx="55"  cy="185" r="4.5" fill="rgba(255,255,255,.3)" style="animation:rise 2.1s ease-in infinite;animation-delay:0s"/>
+            <circle class="bbl" cx="90"  cy="180" r="3"   fill="rgba(255,255,255,.24)" style="animation:rise 1.8s ease-in infinite;animation-delay:.7s"/>
+            <circle class="bbl" cx="120" cy="188" r="5.5" fill="rgba(255,255,255,.22)" style="animation:rise 2.4s ease-in infinite;animation-delay:1.3s"/>
+            <circle class="bbl" cx="70"  cy="190" r="2.5" fill="rgba(255,255,255,.32)" style="animation:rise 1.6s ease-in infinite;animation-delay:.3s"/>
+            <circle class="bbl" cx="108" cy="183" r="3.5" fill="rgba(255,255,255,.26)" style="animation:rise 2.2s ease-in infinite;animation-delay:1s"/>
+          </g>
+          <path d="M32,22 L138,22 L155,188 Q155,198 144,198 L26,198 Q15,198 15,188 Z" fill="url(#glassFill)" pointer-events="none"/>
+          <!-- contorno principal do vidro — mais espesso e brilhante -->
+          <path d="M32,22 L138,22 L155,188 Q155,198 144,198 L26,198 Q15,198 15,188 Z"
+                fill="none" stroke="url(#glassEdge)" stroke-width="2.8"/>
+          <!-- borda superior (boca do béquer) -->
+          <rect x="30" y="20" width="110" height="4" rx="2" fill="rgba(255,255,255,.35)"/>
+          <!-- bico/borda do béquer -->
+          <path d="M30,22 L20,6 L44,6 L34,22" fill="rgba(255,255,255,.15)" stroke="rgba(255,255,255,.8)" stroke-width="1.8"/>
+          <!-- reflexo de vidro esquerdo mais forte -->
+          <path d="M23,38 Q17,108 25,178" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="4" stroke-linecap="round"/>
+          <!-- reflexo sutil direito -->
+          <path d="M147,38 Q152,108 144,178" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="2.5" stroke-linecap="round"/>
+
+          <!-- marcações de medição — fundo escuro para legibilidade -->
+          <g fill="none">
+            <!-- 200ml -->
+            <rect x="14" y="74" width="34" height="15" rx="3" fill="rgba(0,0,0,.55)"/>
+            <line x1="26" y1="80" x2="40" y2="80" stroke="#ffffff" stroke-width="2"/>
+            <text x="43" y="83" fill="#ffffff" font-size="11.5" font-weight="800" font-family="Outfit,sans-serif">200ml</text>
+            <!-- 150ml -->
+            <rect x="14" y="104" width="34" height="15" rx="3" fill="rgba(0,0,0,.55)"/>
+            <line x1="27" y1="110" x2="41" y2="110" stroke="#ffffff" stroke-width="2"/>
+            <text x="44" y="113" fill="#ffffff" font-size="11.5" font-weight="800" font-family="Outfit,sans-serif">150ml</text>
+            <!-- 100ml -->
+            <rect x="14" y="134" width="34" height="15" rx="3" fill="rgba(0,0,0,.55)"/>
+            <line x1="28" y1="140" x2="42" y2="140" stroke="#ffffff" stroke-width="2"/>
+            <text x="45" y="143" fill="#ffffff" font-size="11.5" font-weight="800" font-family="Outfit,sans-serif">100ml</text>
+            <!-- 50ml -->
+            <rect x="15" y="164" width="28" height="15" rx="3" fill="rgba(0,0,0,.55)"/>
+            <line x1="29" y1="170" x2="43" y2="170" stroke="#ffffff" stroke-width="2"/>
+            <text x="46" y="173" fill="#ffffff" font-size="11.5" font-weight="800" font-family="Outfit,sans-serif">50ml</text>
+          </g>
+          <!-- base do béquer -->
+          <rect x="8" y="197" width="154" height="6" rx="3" fill="rgba(255,255,255,.4)"/>
+        </svg>
+
+        <div class="pills-row" id="pills" aria-live="polite" aria-label="Reagentes no béquer"></div>
+
+        <div class="actions">
+          <button class="btn-mix" id="btn-mix" onclick="mix()" disabled>🔬 Misturar!</button>
+          <button class="btn-clear" onclick="clearB()">🗑 Limpar</button>
+        </div>
+      </div>
+      <div class="bench-surface"></div>
+    </div>
+
+    <div class="center-hint">Selecione 2–3 reagentes e clique em Misturar</div>
+  </div>
+
+  <!-- RIGHT: HISTÓRICO + LEGENDA -->
+  <div class="right" role="region" aria-label="Histórico de reações">
+    <div class="panel-head">🕓 Painel</div>
+    <div class="right-scroll">
+      <div class="hint-card">
+        <strong>💡 Dica do cientista</strong>
+        <span id="hint-txt">Tente H₂ + O₂ para começar!</span>
+      </div>
+
+      <div class="legend-card">
+        <div class="legend-title">Categorias</div>
+        <div class="legend-row"><div class="dot" style="background:var(--cat-acid)"></div>Ácidos</div>
+        <div class="legend-row"><div class="dot" style="background:var(--cat-base)"></div>Bases</div>
+        <div class="legend-row"><div class="dot" style="background:var(--cat-metal)"></div>Metais</div>
+        <div class="legend-row"><div class="dot" style="background:var(--cat-gas)"></div>Gases/Não-metais</div>
+        <div class="legend-row"><div class="dot" style="background:var(--cat-oxide)"></div>Óxidos</div>
+        <div class="legend-row"><div class="dot" style="background:var(--cat-org)"></div>Orgânicos</div>
+      </div>
+
+      <div>
+        <div class="hist-lbl">Histórico de reações</div>
+        <div id="hist-list"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- POPUP DE RESULTADO -->
+<div class="popup-overlay" id="result-overlay">
+  <div class="popup-card" id="result-card">
+    <div class="popup-emoji" id="pop-emoji">⚗️</div>
+    <div class="popup-title" id="pop-title">Resultado</div>
+    <div class="popup-badges" id="pop-badges"></div>
+    <div class="popup-eq" id="pop-eq-wrap" style="display:none">
+      <div class="eql">⚖ Equação química</div>
+      <div class="eqb" id="pop-eq"></div>
+    </div>
+    <div class="popup-desc" id="pop-desc"></div>
+    <button class="popup-close" onclick="closeResultPopup()">Entendi, continuar experimentando!</button>
+  </div>
+</div>
+
+<!-- POPUP DE PROPRIEDADES DO ELEMENTO -->
+<div class="popup-overlay" id="info-overlay">
+  <div class="popup-card info-popup-card" id="info-card">
+    <div class="popup-emoji" id="info-emoji">🔬</div>
+    <div class="popup-title" id="info-title">Elemento</div>
+    <table class="prop-table" id="info-table"></table>
+    <button class="popup-close" onclick="closeInfoPopup()" style="margin-top:18px">Fechar</button>
+  </div>
+</div>
+
+<div class="fx-overlay" id="fx"></div>
+
+<script>
+// ═══════ REAGENTES POR CATEGORIA ═══════
+const CATEGORIES = [
+  {key:'acid',  label:'Ácidos',           color:'var(--cat-acid)'},
+  {key:'base',  label:'Bases',            color:'var(--cat-base)'},
+  {key:'metal', label:'Metais',           color:'var(--cat-metal)'},
+  {key:'gas',   label:'Gases / Não-metais', color:'var(--cat-gas)'},
+  {key:'oxide', label:'Óxidos',           color:'var(--cat-oxide)'},
+  {key:'org',   label:'Compostos Orgânicos', color:'var(--cat-org)'},
+];
+
+const REAGENTS = [
+  // ── METAIS ──
+  {id:'Fe', name:'Ferro',    f:'Fe', e:'🔩', cat:'metal', c:'#9ca3af', bg:'rgba(156,163,175,.18)',
+    props:{'Número atômico':'26','Massa atômica':'55,85 u','Estado físico':'Sólido','Densidade':'7,87 g/cm³','Uso comum':'Estruturas, aço'}},
+  {id:'Cu', name:'Cobre',    f:'Cu', e:'🟠', cat:'metal', c:'#f97316', bg:'rgba(249,115,22,.18)',
+    props:{'Número atômico':'29','Massa atômica':'63,55 u','Estado físico':'Sólido','Densidade':'8,96 g/cm³','Uso comum':'Fios elétricos'}},
+  {id:'Zn', name:'Zinco',    f:'Zn', e:'⬜', cat:'metal', c:'#cbd5e1', bg:'rgba(203,213,225,.18)',
+    props:{'Número atômico':'30','Massa atômica':'65,38 u','Estado físico':'Sólido','Densidade':'7,14 g/cm³','Uso comum':'Galvanização'}},
+  {id:'Mg', name:'Magnésio', f:'Mg', e:'✨', cat:'metal', c:'#e2e8f0', bg:'rgba(226,232,240,.16)',
+    props:{'Número atômico':'12','Massa atômica':'24,31 u','Estado físico':'Sólido','Densidade':'1,74 g/cm³','Uso comum':'Ligas leves, fogos de artifício'}},
+  {id:'Na', name:'Sódio',    f:'Na', e:'🔶', cat:'metal', c:'#f59e0b', bg:'rgba(245,158,11,.18)',
+    props:{'Número atômico':'11','Massa atômica':'22,99 u','Estado físico':'Sólido','Densidade':'0,97 g/cm³','Uso comum':'Sal de cozinha (composto)'}},
+  {id:'K',  name:'Potássio', f:'K',  e:'🟣', cat:'metal', c:'#c084fc', bg:'rgba(192,132,252,.18)',
+    props:{'Número atômico':'19','Massa atômica':'39,10 u','Estado físico':'Sólido','Densidade':'0,86 g/cm³','Uso comum':'Fertilizantes'}},
+  {id:'Ca', name:'Cálcio',   f:'Ca', e:'🪨', cat:'metal', c:'#d4d4aa', bg:'rgba(212,212,170,.18)',
+    props:{'Número atômico':'20','Massa atômica':'40,08 u','Estado físico':'Sólido','Densidade':'1,55 g/cm³','Uso comum':'Ossos, construção civil'}},
+  {id:'Al', name:'Alumínio', f:'Al', e:'🪙', cat:'metal', c:'#bfdbfe', bg:'rgba(191,219,254,.18)',
+    props:{'Número atômico':'13','Massa atômica':'26,98 u','Estado físico':'Sólido','Densidade':'2,70 g/cm³','Uso comum':'Embalagens, aeronaves'}},
+
+  // ── GASES / NÃO-METAIS ──
+  {id:'H2',  name:'Hidrogênio', f:'H₂',  e:'💧', cat:'gas', c:'#60a5fa', bg:'rgba(96,165,250,.18)',
+    props:{'Número atômico':'1','Massa molar':'2,02 g/mol','Estado físico':'Gasoso','Característica':'Inflamável','Uso comum':'Combustível, indústria'}},
+  {id:'O2',  name:'Oxigênio',   f:'O₂',  e:'🌬', cat:'gas', c:'#34d399', bg:'rgba(52,211,153,.18)',
+    props:{'Número atômico':'8','Massa molar':'32,00 g/mol','Estado físico':'Gasoso','Característica':'Comburente','Uso comum':'Respiração, combustão'}},
+  {id:'N2',  name:'Nitrogênio', f:'N₂',  e:'💨', cat:'gas', c:'#a78bfa', bg:'rgba(167,139,250,.18)',
+    props:{'Número atômico':'7','Massa molar':'28,01 g/mol','Estado físico':'Gasoso','Característica':'Inerte','Uso comum':'78% do ar atmosférico'}},
+  {id:'C',   name:'Carbono',    f:'C',   e:'⬛', cat:'gas', c:'#9ca3af', bg:'rgba(156,163,175,.18)',
+    props:{'Número atômico':'6','Massa atômica':'12,01 u','Estado físico':'Sólido','Característica':'Base da química orgânica','Uso comum':'Grafite, diamante, carvão'}},
+  {id:'S',   name:'Enxofre',    f:'S',   e:'🟡', cat:'gas', c:'#facc15', bg:'rgba(250,204,21,.18)',
+    props:{'Número atômico':'16','Massa atômica':'32,07 u','Estado físico':'Sólido','Característica':'Cheiro forte','Uso comum':'Vulcanização da borracha'}},
+  {id:'Cl2', name:'Cloro',      f:'Cl₂', e:'🟩', cat:'gas', c:'#86efac', bg:'rgba(134,239,172,.18)',
+    props:{'Número atômico':'17','Massa molar':'70,90 g/mol','Estado físico':'Gasoso','Característica':'Tóxico, corrosivo','Uso comum':'Desinfecção da água'}},
+  {id:'F2',  name:'Flúor',      f:'F₂',  e:'🔵', cat:'gas', c:'#67e8f9', bg:'rgba(103,232,249,.18)',
+    props:{'Número atômico':'9','Massa molar':'38,00 g/mol','Estado físico':'Gasoso','Característica':'Extremamente reativo','Uso comum':'Pasta de dente (fluoretos)'}},
+  {id:'Br2', name:'Bromo',      f:'Br₂', e:'🟤', cat:'gas', c:'#92400e', bg:'rgba(146,64,14,.22)',
+    props:{'Número atômico':'35','Massa molar':'159,81 g/mol','Estado físico':'Líquido','Característica':'Vapor tóxico','Uso comum':'Retardantes de chama'}},
+  {id:'I2',  name:'Iodo',       f:'I₂',  e:'🟪', cat:'gas', c:'#7c3aed', bg:'rgba(124,58,237,.18)',
+    props:{'Número atômico':'53','Massa molar':'253,80 g/mol','Estado físico':'Sólido','Característica':'Sublima facilmente','Uso comum':'Antissépticos'}},
+
+  // ── ÁCIDOS ──
+  {id:'HCl',   name:'Ác. Clorídrico', f:'HCl',    e:'🔴', cat:'acid', c:'#f87171', bg:'rgba(248,113,113,.18)',
+    props:{'Fórmula':'HCl','Massa molar':'36,46 g/mol','Força':'Ácido forte','pH (conc.)':'~0–1','Uso comum':'Suco gástrico, limpeza'}},
+  {id:'H2SO4', name:'Ác. Sulfúrico',  f:'H₂SO₄',  e:'🟠', cat:'acid', c:'#fb923c', bg:'rgba(251,146,60,.18)',
+    props:{'Fórmula':'H₂SO₄','Massa molar':'98,08 g/mol','Força':'Ácido forte','pH (conc.)':'~0','Uso comum':'Baterias, fertilizantes'}},
+  {id:'HNO3',  name:'Ác. Nítrico',    f:'HNO₃',   e:'🟡', cat:'acid', c:'#fde047', bg:'rgba(253,224,71,.18)',
+    props:{'Fórmula':'HNO₃','Massa molar':'63,01 g/mol','Força':'Ácido forte','pH (conc.)':'~0–1','Uso comum':'Explosivos, fertilizantes'}},
+
+  // ── BASES ──
+  {id:'NaOH', name:'Soda Cáustica', f:'NaOH', e:'⬜', cat:'base', c:'#e2e8f0', bg:'rgba(226,232,240,.16)',
+    props:{'Fórmula':'NaOH','Massa molar':'40,00 g/mol','Força':'Base forte','pH (conc.)':'~13–14','Uso comum':'Sabões, desentupidores'}},
+  {id:'KOH',  name:'Hidróxido de Pot.', f:'KOH', e:'🟣', cat:'base', c:'#c084fc', bg:'rgba(192,132,252,.18)',
+    props:{'Fórmula':'KOH','Massa molar':'56,11 g/mol','Força':'Base forte','pH (conc.)':'~13–14','Uso comum':'Sabões líquidos, baterias'}},
+  {id:'NH3',  name:'Amônia', f:'NH₃', e:'💚', cat:'base', c:'#4ade80', bg:'rgba(74,222,128,.18)',
+    props:{'Fórmula':'NH₃','Massa molar':'17,03 g/mol','Força':'Base fraca','Estado físico':'Gasoso','Uso comum':'Fertilizantes, limpeza'}},
+
+  // ── ÓXIDOS ──
+  {id:'CO2', name:'Gás Carbônico', f:'CO₂', e:'💭', cat:'oxide', c:'#94a3b8', bg:'rgba(148,163,184,.18)',
+    props:{'Fórmula':'CO₂','Massa molar':'44,01 g/mol','Estado físico':'Gasoso','Característica':'Gás de efeito estufa','Uso comum':'Refrigerantes, extintores'}},
+  {id:'CaO', name:'Cal Viva', f:'CaO', e:'🪨', cat:'oxide', c:'#d4d4aa', bg:'rgba(212,212,170,.18)',
+    props:{'Fórmula':'CaO','Massa molar':'56,08 g/mol','Estado físico':'Sólido','Característica':'Muito reativo com água','Uso comum':'Construção civil'}},
+  {id:'FeO', name:'Óxido Ferroso', f:'FeO', e:'🟤', cat:'oxide', c:'#b45309', bg:'rgba(180,83,9,.18)',
+    props:{'Fórmula':'FeO','Massa molar':'71,84 g/mol','Estado físico':'Sólido','Característica':'Precursor da ferrugem','Uso comum':'Pigmentos'}},
+  {id:'MgO', name:'Óxido de Magnésio', f:'MgO', e:'⬜', cat:'oxide', c:'#f1f5f9', bg:'rgba(241,245,249,.16)',
+    props:{'Fórmula':'MgO','Massa molar':'40,30 g/mol','Estado físico':'Sólido','Característica':'Refratário, alto ponto de fusão','Uso comum':'Antiácidos, isolantes'}},
+  {id:'H2O', name:'Água', f:'H₂O', e:'💦', cat:'oxide', c:'#38bdf8', bg:'rgba(56,189,248,.18)',
+    props:{'Fórmula':'H₂O','Massa molar':'18,02 g/mol','Estado físico':'Líquido','Característica':'Solvente universal','Uso comum':'Essencial à vida'}},
+
+  // ── ORGÂNICOS ──
+  {id:'CH4',     name:'Metano', f:'CH₄', e:'🔥', cat:'org', c:'#fb923c', bg:'rgba(251,146,60,.18)',
+    props:{'Fórmula':'CH₄','Massa molar':'16,04 g/mol','Estado físico':'Gasoso','Característica':'Altamente inflamável','Uso comum':'Gás natural, combustível'}},
+  {id:'C2H5OH', name:'Etanol', f:'C₂H₅OH', e:'🍶', cat:'org', c:'#a3e635', bg:'rgba(163,230,53,.18)',
+    props:{'Fórmula':'C₂H₅OH','Massa molar':'46,07 g/mol','Estado físico':'Líquido','Característica':'Inflamável, volátil','Uso comum':'Combustível flex, bebidas'}},
+];
+
+// ═══════ REAÇÕES ═══════
+const REACTIONS = [
+  {inputs:['H2','O2'], name:'Síntese da Água', ok:true, emoji:'💧', pts:100,
+    eqH:'<span class="cf">2</span>H₂ + O₂ <span class="arr">→</span> <span class="cf">2</span>H₂O',
+    type:'syn', tlbl:'Síntese', color:'#38bdf8',
+    desc:'Dois átomos de hidrogênio combinam-se com um de oxigênio formando água (H₂O). É uma das reações mais fundamentais da química e libera grande quantidade de energia.'},
+  {inputs:['Na','Cl2'], name:'Cloreto de Sódio (Sal)', ok:true, emoji:'🧂', pts:100,
+    eqH:'<span class="cf">2</span>Na + Cl₂ <span class="arr">→</span> <span class="cf">2</span>NaCl',
+    type:'syn', tlbl:'Síntese', color:'#fde047',
+    desc:'Sódio metálico reage vigorosamente com gás cloro produzindo cloreto de sódio — o sal de cozinha. Reação extremamente exotérmica.'},
+  {inputs:['N2','H2'], name:'Amônia — Processo Haber-Bosch', ok:true, emoji:'🌿', pts:200,
+    eqH:'N₂ + <span class="cf">3</span>H₂ <span class="arr">→</span> <span class="cf">2</span>NH₃',
+    type:'syn', tlbl:'Síntese', color:'#4ade80',
+    desc:'Uma das mais importantes reações industriais da história! Produz amônia (NH₃) usada em fertilizantes que alimentam bilhões de pessoas. Requer alta temperatura e pressão.'},
+  {inputs:['Mg','O2'], name:'Óxido de Magnésio', ok:true, emoji:'✨', pts:120,
+    eqH:'<span class="cf">2</span>Mg + O₂ <span class="arr">→</span> <span class="cf">2</span>MgO',
+    type:'syn', tlbl:'Síntese', color:'#e2e8f0',
+    desc:'Magnésio queima com chama branca e brilhante produzindo óxido de magnésio. A luz é tão intensa que era usada nos flashes das câmeras antigas!'},
+  {inputs:['Fe','S'], name:'Sulfeto de Ferro', ok:true, emoji:'🔩', pts:110,
+    eqH:'Fe + S <span class="arr">→</span> FeS',
+    type:'syn', tlbl:'Síntese', color:'#94a3b8',
+    desc:'Ferro e enxofre se combinam ao ser aquecidos, formando sulfeto de ferro (FeS). É um exemplo clássico de síntese ensinado no ensino médio.'},
+  {inputs:['Ca','O2'], name:'Óxido de Cálcio (Cal Viva)', ok:true, emoji:'🪨', pts:110,
+    eqH:'<span class="cf">2</span>Ca + O₂ <span class="arr">→</span> <span class="cf">2</span>CaO',
+    type:'syn', tlbl:'Síntese', color:'#d4d4aa',
+    desc:'Cálcio metálico reage com oxigênio formando cal viva (CaO), usada na construção civil, tratamento de solos e purificação de água.'},
+  {inputs:['H2O','H2O'], name:'Eletrólise da Água', ok:true, emoji:'⚡', pts:160,
+    eqH:'<span class="cf">2</span>H₂O <span class="arr">→</span> <span class="cf">2</span>H₂ + O₂',
+    type:'dec', tlbl:'Decomposição', color:'#60a5fa',
+    desc:'Com corrente elétrica, a água se decompõe em hidrogênio e oxigênio gasosos. Base da produção de hidrogênio verde para combustíveis limpos!'},
+  {inputs:['Fe','HCl'], name:'Cloreto Ferroso + Hidrogênio', ok:true, emoji:'🔩', pts:150,
+    eqH:'Fe + <span class="cf">2</span>HCl <span class="arr">→</span> FeCl₂ + H₂↑',
+    type:'dpl', tlbl:'Simples Troca', color:'#94a3b8',
+    desc:'Ferro reage com ácido clorídrico diluído produzindo cloreto ferroso e liberando gás hidrogênio (bolhas visíveis). Reação de deslocamento de hidrogênio.'},
+  {inputs:['Zn','H2SO4'], name:'Sulfato de Zinco + Hidrogênio', ok:true, emoji:'⚗️', pts:150,
+    eqH:'Zn + H₂SO₄ <span class="arr">→</span> ZnSO₄ + H₂↑',
+    type:'dpl', tlbl:'Simples Troca', color:'#cbd5e1',
+    desc:'Zinco dissolve-se em ácido sulfúrico diluído liberando gás hidrogênio. É uma das formas de produzir H₂ em laboratório.'},
+  {inputs:['Cu','HNO3'], name:'Nitrato de Cobre II', ok:true, emoji:'🔵', pts:170,
+    eqH:'<span class="cf">3</span>Cu + <span class="cf">8</span>HNO₃ <span class="arr">→</span> <span class="cf">3</span>Cu(NO₃)₂ + <span class="cf">2</span>NO↑ + <span class="cf">4</span>H₂O',
+    type:'dpl', tlbl:'Oxirredução', color:'#67e8f9',
+    desc:'Cobre dissolve-se em ácido nítrico diluído formando solução azul de nitrato de cobre II e gás NO (tóxico). Reação de oxidação-redução impressionante!'},
+  {inputs:['NaOH','HCl'], name:'Neutralização: NaOH + HCl', ok:true, emoji:'⚖️', pts:150,
+    eqH:'NaOH + HCl <span class="arr">→</span> NaCl + H₂O',
+    type:'neu', tlbl:'Neutralização', color:'#4fd1c5',
+    desc:'Base forte + ácido forte = sal + água. O pH vai de extremos para próximo de 7 (neutro). Indicadores de pH mudam de cor ao longo da reação.'},
+  {inputs:['KOH','H2SO4'], name:'Sulfato de Potássio', ok:true, emoji:'🟣', pts:160,
+    eqH:'<span class="cf">2</span>KOH + H₂SO₄ <span class="arr">→</span> K₂SO₄ + <span class="cf">2</span>H₂O',
+    type:'neu', tlbl:'Neutralização', color:'#c084fc',
+    desc:'Hidróxido de potássio reage com ácido sulfúrico produzindo sulfato de potássio, usado como fertilizante agrícola.'},
+  {inputs:['NaOH','H2SO4'], name:'Sulfato de Sódio', ok:true, emoji:'🧫', pts:180,
+    eqH:'<span class="cf">2</span>NaOH + H₂SO₄ <span class="arr">→</span> Na₂SO₄ + <span class="cf">2</span>H₂O',
+    type:'neu', tlbl:'Neutralização', color:'#fb923c',
+    desc:'Soda cáustica neutraliza ácido sulfúrico com liberação intensa de calor. Na₂SO₄ é usado na indústria têxtil e de papel.'},
+  {inputs:['CO2','H2O'], name:'Ácido Carbônico', ok:true, emoji:'🫧', pts:120,
+    eqH:'CO₂ + H₂O <span class="arr">⇌</span> H₂CO₃',
+    type:'syn', tlbl:'Síntese / Equilíbrio', color:'#60a5fa',
+    desc:'CO₂ dissolve-se na água formando ácido carbônico fraco — o que torna chuvas levemente ácidas e bebidas gaseificadas refrescantes!'},
+  {inputs:['CaO','H2O'], name:'Cal Hidratada', ok:true, emoji:'🪨', pts:130,
+    eqH:'CaO + H₂O <span class="arr">→</span> Ca(OH)₂',
+    type:'syn', tlbl:'Síntese', color:'#d4d4aa',
+    desc:'Cal viva + água = cal hidratada. Reação muito exotérmica (libera muito calor). Ca(OH)₂ é usado na construção civil e no tratamento de esgotos.'},
+  {inputs:['C','O2'], name:'Combustão do Carbono', ok:true, emoji:'🔥', pts:120,
+    eqH:'C + O₂ <span class="arr">→</span> CO₂',
+    type:'com', tlbl:'Combustão', color:'#fb923c',
+    desc:'Carbono queima completamente em excesso de oxigênio produzindo gás carbônico. É o que acontece ao queimar carvão — e contribui para o efeito estufa.'},
+  {inputs:['CH4','O2'], name:'Combustão do Metano', ok:true, emoji:'🔥', pts:140,
+    eqH:'CH₄ + <span class="cf">2</span>O₂ <span class="arr">→</span> CO₂ + <span class="cf">2</span>H₂O',
+    type:'com', tlbl:'Combustão', color:'#fb923c',
+    desc:'O metano (gás natural) queima completamente produzindo gás carbônico e água. É a combustão do fogão da sua casa!'},
+  {inputs:['C2H5OH','O2'], name:'Combustão do Etanol', ok:true, emoji:'🏎️', pts:150,
+    eqH:'C₂H₅OH + <span class="cf">3</span>O₂ <span class="arr">→</span> <span class="cf">2</span>CO₂ + <span class="cf">3</span>H₂O',
+    type:'com', tlbl:'Combustão', color:'#a3e635',
+    desc:'Etanol queima produzindo CO₂ e H₂O. É o que acontece no motor flex do carro brasileiro! Combustível renovável com emissões menores que a gasolina.'},
+  {inputs:['Na','H2O'], name:'EXPLOSÃO! — Sódio na Água', ok:false, emoji:'💥', pts:-20,
+    eqH:'<span class="cf">2</span>Na + <span class="cf">2</span>H₂O <span class="arr">→</span> <span class="cf">2</span>NaOH + H₂↑ ⚠',
+    type:'dec', tlbl:'⚠ Perigo!', color:'#f87171',
+    desc:'PERIGO! Sódio metálico reage violentamente com água, liberando H₂ inflamável e NaOH corrosivo. A reação pode ser explosiva. NÃO tente reproduzir!'},
+  {inputs:['H2SO4','HNO3'], name:'Mistura de Ácidos Fortes', ok:false, emoji:'☠️', pts:-30,
+    eqH:'H₂SO₄ + HNO₃ <span class="arr">→</span> Água régia... ☠',
+    type:'dec', tlbl:'⚠ Perigo!', color:'#f87171',
+    desc:'Misturar ácidos fortes sem propósito gera calor extremo, respingos corrosivos e gases tóxicos. Na vida real pode causar queimaduras graves. Evite sempre!'},
+  {inputs:['K','H2O'], name:'EXPLOSÃO! — Potássio na Água', ok:false, emoji:'💥', pts:-25,
+    eqH:'<span class="cf">2</span>K + <span class="cf">2</span>H₂O <span class="arr">→</span> <span class="cf">2</span>KOH + H₂↑ ⚠',
+    type:'dec', tlbl:'⚠ Perigo!', color:'#f87171',
+    desc:'Potássio reage AINDA mais violentamente que sódio com água, produzindo chama violeta característica. Extremamente perigoso — pode causar incêndio.'},
+];
+
+// ═══════ ESTADO ═══════
+let beaker = [];
+let score = 0, total = 0, okCount = 0;
+let hintI = 0;
+const HINTS = [
+  'Tente H₂ + O₂ — a reação mais famosa!',
+  'Na + Cl₂ produz sal de cozinha.',
+  'CH₄ + O₂ é a combustão do gás natural.',
+  'NaOH + HCl = neutralização clássica.',
+  'N₂ + H₂ = processo industrial Haber-Bosch!',
+  'Mg + O₂ cria uma chama branca brilhante.',
+  'Zn + H₂SO₄ libera gás H₂.',
+  'Cuidado: K ou Na + H₂O = explosão!',
+  'CO₂ + H₂O forma ácido carbônico (refrigerante).',
+  'C₂H₅OH + O₂ é a combustão do etanol — combustível do Brasil!',
+];
+
+// ═══════ INIT ═══════
+function init() {
+  const scroll = document.getElementById('cat-scroll');
+  CATEGORIES.forEach(cat => {
+    const items = REAGENTS.filter(r => r.cat === cat.key);
+    if (!items.length) return;
+    const group = document.createElement('div');
+    group.className = 'cat-group';
+    const title = document.createElement('div');
+    title.className = 'cat-title';
+    title.style.background = `color-mix(in srgb, ${cat.color} 16%, transparent)`;
+    title.style.color = cat.color;
+    title.innerHTML = `<span class="cat-dot" style="background:${cat.color}"></span>${cat.label}`;
+    group.appendChild(title);
+
+    items.forEach(r => {
+      const row = document.createElement('div');
+      row.className = 'rbtn-row';
+
+      const b = document.createElement('button');
+      b.className = 'rbtn';
+      b.setAttribute('aria-label', `Adicionar ${r.name} (${r.f})`);
+      b.innerHTML = `<div class="ric" style="background:${r.bg};color:${r.c}">${r.e}</div>
+                     <div class="rn">${r.name}</div>
+                     <div class="rf">${r.f}</div>`;
+      b.onclick = () => addR(r.id);
+
+      const info = document.createElement('button');
+      info.className = 'info-btn';
+      info.setAttribute('aria-label', `Ver propriedades de ${r.name}`);
+      info.title = 'Ver propriedades';
+      info.textContent = 'i';
+      info.onclick = (ev) => { ev.stopPropagation(); openInfoPopup(r); };
+
+      row.appendChild(b);
+      row.appendChild(info);
+      group.appendChild(row);
+    });
+
+    scroll.appendChild(group);
+  });
+
+  setInterval(() => {
+    document.getElementById('hint-txt').textContent = HINTS[hintI++ % HINTS.length];
+  }, 7000);
+}
+
+// ═══════ BÉQUER ═══════
+function addR(id) {
+  if (beaker.length >= 3) { toast('Máximo 3 reagentes!'); return; }
+  beaker.push(id);
+  updateUI();
+  updateLiq();
+}
+
+function clearB() {
+  beaker = [];
+  updateUI();
+  resetLiq();
+}
+
+function updateUI() {
+  const p = document.getElementById('pills');
+  p.innerHTML = '';
+  beaker.forEach(id => {
+    const r = REAGENTS.find(x => x.id === id);
+    if (!r) return;
+    const d = document.createElement('div');
+    d.className = 'pill';
+    d.style.cssText = `background:${r.bg};color:${r.c};border:2px solid ${r.c}44`;
+    d.textContent = `${r.e} ${r.f}`;
+    p.appendChild(d);
+  });
+  document.getElementById('btn-mix').disabled = beaker.length < 2;
+}
+
+function updateLiq() {
+  const n = beaker.length;
+  if (!n) return;
+  const r = REAGENTS.find(x => x.id === beaker[beaker.length-1]);
+  const col = r ? r.c : '#ffb020';
+  document.getElementById('lq1').setAttribute('stop-color', col);
+  document.getElementById('lq2').setAttribute('stop-color', col);
+
+  const tops = {1:155, 2:120, 3:80};
+  const y = tops[n] || 155;
+  const h = 198 - y;
+  document.getElementById('liq-rect').setAttribute('y', y);
+  document.getElementById('liq-rect').setAttribute('height', h);
+  document.getElementById('liq-wave').setAttribute('d',
+    `M12,${y} Q45,${y-10} 85,${y} Q125,${y+10} 158,${y} L158,${y+7} Q125,${y+3} 85,${y+7} Q45,${y-3} 12,${y+7} Z`);
+}
+
+function resetLiq() {
+  document.getElementById('liq-rect').setAttribute('y', 200);
+  document.getElementById('liq-rect').setAttribute('height', 0);
+  document.getElementById('liq-wave').setAttribute('d', '');
+  document.getElementById('lq1').setAttribute('stop-color', '#ffb020');
+  document.getElementById('lq2').setAttribute('stop-color', '#d9870a');
+}
+
+// ═══════ MISTURA ═══════
+function mix() {
+  if (beaker.length < 2) return;
+  const inSet = new Set(beaker);
+
+  let found = null;
+  if (beaker.length === 2 && beaker[0] === beaker[1]) {
+    found = REACTIONS.find(rx => rx.inputs.length === 2 && rx.inputs[0] === beaker[0] && rx.inputs[1] === beaker[1]);
+  }
+  if (!found) {
+    for (const rx of REACTIONS) {
+      if (rx.inputs.every(id => inSet.has(id)) && rx.inputs.length <= beaker.length) {
+        found = rx; break;
+      }
+    }
+  }
+
+  if (found) {
+    // Só contabiliza no cabeçalho quando HÁ reação reconhecida (positiva ou perigosa identificada)
+    total++;
+    document.getElementById('hud-total').textContent = total;
+
+    showResultPopup(found);
+    if (found.ok) { okCount++; document.getElementById('hud-ok').textContent = okCount; score += found.pts; }
+    else { score = Math.max(0, score + found.pts); }
+    particles(found.color, found.ok);
+    addHist(found);
+  } else {
+    // Sem reação conhecida: NÃO soma ao contador de Reações
+    showNoReactionPopup();
+    score = Math.max(0, score - 10);
+    particles('#6b7280', false);
+    addHistUnknown();
+  }
+  document.getElementById('hud-score').textContent = score;
+
+  setTimeout(clearB, 300);
+}
+
+// ═══════ POPUP DE RESULTADO ═══════
+function showResultPopup(rx) {
+  const overlay = document.getElementById('result-overlay');
+  const card = document.getElementById('result-card');
+  card.classList.toggle('fail', !rx.ok);
+
+  document.getElementById('pop-emoji').textContent = rx.emoji;
+  document.getElementById('pop-title').textContent = rx.name;
+  document.getElementById('pop-desc').textContent = rx.desc;
+
+  document.getElementById('pop-eq-wrap').style.display = 'block';
+  document.getElementById('pop-eq').innerHTML = rx.eqH;
+
+  const tClass = {syn:'b-syn',dec:'b-dec',com:'b-com',neu:'b-neu',dpl:'b-dpl'}[rx.type] || 'b-syn';
+  const ptsClass = rx.pts > 0 ? 'b-pts-ok' : 'b-pts-bad';
+  const ptsLabel = rx.pts > 0 ? `+${rx.pts} pts` : `${rx.pts} pts`;
+  document.getElementById('pop-badges').innerHTML =
+    `<span class="badge ${tClass}">${rx.tlbl}</span><span class="badge ${ptsClass}">${ptsLabel}</span>`;
+
+  // animação do béquer
+  const bsv = document.getElementById('beaker-svg');
+  if (rx.ok) {
+    document.getElementById('lq1').setAttribute('stop-color', rx.color);
+    document.getElementById('lq2').setAttribute('stop-color', rx.color);
+  } else {
+    bsv.style.animation = 'shake .4s ease';
+    setTimeout(() => bsv.style.animation = '', 500);
+    document.getElementById('lq1').setAttribute('stop-color', '#f87171');
+    document.getElementById('lq2').setAttribute('stop-color', '#ef4444');
+  }
+
+  overlay.classList.add('show');
+}
+
+function showNoReactionPopup() {
+  const overlay = document.getElementById('result-overlay');
+  const card = document.getElementById('result-card');
+  card.classList.add('fail');
+
+  document.getElementById('pop-emoji').textContent = '🤔';
+  document.getElementById('pop-title').textContent = 'Sem reação conhecida';
+  document.getElementById('pop-desc').textContent = 'Essa combinação não produz uma reação reconhecida pelo laboratório. Tente outras combinações de reagentes! (−10 pontos, não contabilizado nas reações)';
+  document.getElementById('pop-eq-wrap').style.display = 'none';
+  document.getElementById('pop-badges').innerHTML = `<span class="badge b-pts-bad">−10 pts</span>`;
+
+  const bsv = document.getElementById('beaker-svg');
+  bsv.style.animation = 'shake .4s ease';
+  setTimeout(() => bsv.style.animation = '', 500);
+
+  overlay.classList.add('show');
+}
+
+function closeResultPopup() {
+  document.getElementById('result-overlay').classList.remove('show');
+  document.getElementById('result-card').classList.remove('fail');
+}
+
+// ═══════ POPUP DE PROPRIEDADES ═══════
+function openInfoPopup(r) {
+  document.getElementById('info-emoji').textContent = r.e;
+  document.getElementById('info-title').textContent = `${r.name} (${r.f})`;
+  const table = document.getElementById('info-table');
+  table.innerHTML = '';
+  Object.entries(r.props).forEach(([k,v]) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${k}</td><td>${v}</td>`;
+    table.appendChild(tr);
+  });
+  document.getElementById('info-overlay').classList.add('show');
+}
+function closeInfoPopup() {
+  document.getElementById('info-overlay').classList.remove('show');
+}
+
+// ═══════ HISTÓRICO ═══════
+function addHist(rx) {
+  const list = document.getElementById('hist-list');
+  const item = document.createElement('div');
+  item.className = 'hist-item';
+  const combo = beaker.map(id => { const r=REAGENTS.find(x=>x.id===id); return r?r.f:id; }).join('+');
+  const dot = rx.ok ? '#6fd14a' : '#ff5a3c';
+  const pts = rx.pts>0?`+${rx.pts}`:rx.pts;
+  const pc  = rx.pts>0?'var(--green)':'var(--accent2)';
+  item.innerHTML = `
+    <div class="hist-dot" style="background:${dot}"></div>
+    <div style="flex:1"><div class="hist-name">${rx.emoji} ${rx.name}</div><div class="hist-eq">${combo}</div></div>
+    <div style="font-size:11px;color:${pc};font-weight:900">${pts}</div>`;
+  list.insertBefore(item, list.firstChild);
+  if (list.children.length > 8) list.removeChild(list.lastChild);
+}
+
+function addHistUnknown() {
+  const list = document.getElementById('hist-list');
+  const item = document.createElement('div');
+  item.className = 'hist-item';
+  const combo = beaker.map(id => { const r=REAGENTS.find(x=>x.id===id); return r?r.f:id; }).join('+');
+  item.innerHTML = `
+    <div class="hist-dot" style="background:#6b7280"></div>
+    <div style="flex:1"><div class="hist-name">🤔 Sem reação</div><div class="hist-eq">${combo}</div></div>
+    <div style="font-size:11px;color:var(--accent2);font-weight:900">-10</div>`;
+  list.insertBefore(item, list.firstChild);
+  if (list.children.length > 8) list.removeChild(list.lastChild);
+}
+
+// ═══════ FX ═══════
+function particles(color, ok) {
+  const overlay = document.getElementById('fx');
+  const bRect = document.getElementById('beaker-svg').getBoundingClientRect();
+  const cx = bRect.left + bRect.width/2;
+  const cy = bRect.top  + bRect.height/2;
+  const n = ok ? 28 : 12;
+
+  for (let i=0; i<n; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    const angle = (Math.PI*2/n)*i;
+    const dist = 70 + Math.random()*140;
+    const tx = Math.cos(angle)*dist;
+    const ty = Math.sin(angle)*dist - (ok?40:0);
+    const size = ok ? 7+Math.random()*10 : 5+Math.random()*7;
+    const delay = Math.random()*0.12;
+    p.style.cssText = `left:${cx}px;top:${cy}px;width:${size}px;height:${size}px;
+      background:${color};--tx:translate(${tx}px,${ty}px);
+      animation-duration:${.7+Math.random()*.4}s;animation-delay:${delay}s`;
+    overlay.appendChild(p);
+    setTimeout(()=>p.remove(), 1200);
+  }
+
+  if (!ok) {
+    for (let i=0; i<6; i++) {
+      const s = document.createElement('div');
+      s.className = 'smoke';
+      const sx = (Math.random()-.5)*60;
+      const sy = -(80+Math.random()*60);
+      s.style.cssText = `left:${cx+(Math.random()-.5)*30}px;top:${cy-20}px;
+        width:${30+Math.random()*20}px;height:${30+Math.random()*20}px;
+        background:rgba(160,160,160,.35);
+        --sx:${sx}px;--sy:${sy}px;
+        animation-duration:${.9+Math.random()*.5}s;animation-delay:${Math.random()*.2}s`;
+      overlay.appendChild(s);
+      setTimeout(()=>s.remove(), 1500);
+    }
+  }
+}
+
+function toast(msg) {
+  const t = document.createElement('div');
+  t.textContent = msg;
+  t.style.cssText = `position:fixed;bottom:20px;left:50%;transform:translateX(-50%);
+    background:var(--surface2);border:2px solid var(--accent2);color:var(--accent2);
+    padding:10px 20px;border-radius:22px;font-size:14px;font-weight:900;z-index:500;`;
+  document.body.appendChild(t);
+  setTimeout(()=>t.remove(), 2000);
+}
+
+// ═══════ ALTO CONTRASTE ═══════
+let hc = false;
+function toggleHC() {
+  hc = !hc;
+  document.body.classList.toggle('hc', hc);
+  const btn = document.getElementById('a11yBtn');
+  btn.classList.toggle('on', hc);
+  btn.textContent = hc ? '☀ Contraste Normal' : '☀ Alto Contraste';
+}
+
+// Fechar popups clicando fora ou com Esc
+document.getElementById('result-overlay').addEventListener('click', e => {
+  if (e.target.id === 'result-overlay') closeResultPopup();
+});
+document.getElementById('info-overlay').addEventListener('click', e => {
+  if (e.target.id === 'info-overlay') closeInfoPopup();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { closeResultPopup(); closeInfoPopup(); }
+});
+
+init();
+</script>
+</body>
+</html>
